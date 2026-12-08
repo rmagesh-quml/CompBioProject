@@ -15,8 +15,8 @@ Grid rows are dicts; missing keys come from DEFAULTS. A row may also give
 set, in which case nothing is simulated).
 
 Usage:
-    python -m experiments.runner --quick                  # synthetic refs, seed 1 only
-    python -m experiments.runner                          # every grid -> results.csv
+    python -m experiments.runner --quick                  # synthetic refs and simulated reads
+    python -m experiments.runner                          # every grid, real data -> results.csv
     python -m experiments.runner -e coverage error_rate   # some grids only
     python -m experiments.runner --ref normal=data/ref.fa --ref repeat=data/rep.fa
 """
@@ -33,7 +33,7 @@ from assembler.evaluate import evaluate
 from assembler.io import read_reads, read_reference
 from assembler.kmers import both_strands, count_kmers, filter_counts
 from assembler.unitigs import compact_unitigs
-from experiments import person_a, person_c
+from experiments import dataset, person_a, person_c
 
 # Use B's simulator once it is in the repo; until then, the stub.
 if importlib.util.find_spec("assembler.simulate") is not None:
@@ -52,13 +52,19 @@ RESULT_COLS = ["n_reads", "n_contigs", "total_len", "longest", "n50", "l50",
                "pct_recovered", "pct_kmer_recovered", "n_unplaced", "unplaced_len", "seconds"]
 COLUMNS = PARAM_COLS + RESULT_COLS
 
-REFS = dict(person_a.REGIONS)  # region -> reference path; override with --ref
+REFS = dict(dataset.REFS)  # region -> reference path; override with --ref
 
 GRIDS = {"coverage": person_c.COVERAGE_GRID,
          "error_rate": person_a.ERROR_GRID,
          "repeat": person_a.REPEAT_GRID}
 # TODO(B): add the k sweep, e.g. GRIDS["k"] = person_b.K_GRID
 
+def quick_grid(grid) -> list:
+    """The --quick version of ``grid``: seed 1 only, and no ``reads``/``ref``
+    paths, so every row simulates from the synthetic references instead of
+    loading instructor files that don't match them."""
+    return [{k: v for k, v in row.items() if k not in ("reads", "ref")}
+            for row in grid if row.get("seed", 1) == 1]
 
 def synthetic_refs(length=5000, repeat_len=45, copies=4, seed=0) -> dict:
     """Stand-in references for --quick: ``{"normal": ..., "repeat": ...}``.
@@ -209,15 +215,15 @@ def main(argv=None):
 
     grid = [row for name in args.experiments for row in GRIDS[name]]
     if args.quick:
-        grid = [r for r in grid if r.get("seed", 1) == 1]
+        grid = quick_grid(grid)
         refcache = RefCache(refs, synthetic=synthetic_refs())
     else:
         refcache = RefCache(refs)
     out = args.out or ("results_quick.csv" if args.quick else "results.csv")
 
-    if SIMULATOR == "stub":
-        print("NOTE: assembler/simulate.py not found, so the stub simulator is used. "
-              "Rows are tagged simulator=stub.\n")
+    if SIMULATOR == "stub" and any(not row.get("reads") for row in grid):
+        print("NOTE: rows without a reads file are simulated with the stub simulator "
+              "and tagged simulator=stub.\n")
     n_run, n_skipped, failures = run_grid(grid, out, refcache)
     print(f"\n{n_run} run, {n_skipped} already in {out}, {len(failures)} failed")
     for label, err in failures:

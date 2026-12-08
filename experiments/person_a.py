@@ -10,7 +10,7 @@ Assumed results.csv columns (one row per run):
 Usage:
     python -m experiments.person_a plot --csv results.csv --outdir figures
 """
-# TODO(C): confirm column names
+
 
 import argparse
 import csv
@@ -18,19 +18,26 @@ import os
 import sys
 from collections import defaultdict
 
-K, COVERAGE, READ_LEN, SEEDS = 31, 20, 100, [1, 2, 3]
+from experiments.dataset import ERROR_RATES, REFS, dataset_row
 
-ERROR_GRID = [dict(experiment="error_rate", region="normal", k=K, coverage=COVERAGE,
-                   read_len=READ_LEN, error_rate=e, min_count=m, seed=s, canonical=True)
-              for e in (0.0, 0.005, 0.01, 0.02) for m in (1, 3) for s in SEEDS]
+K, COVERAGE = 31, 20
 
-REGIONS = {"normal": "data/normal_region.fa", "repeat": "data/repeat_region.fa"}  # TODO: instructor paths
+# Every row loads an instructor read set (data/reads/) instead of simulating.
+# At a fixed coverage the dataset's error rates share the same read positions,
+# so only the errors change between rows.
+ERROR_GRID = [dataset_row("normal", COVERAGE, e, experiment="error_rate", k=K,
+                          min_count=m, canonical=True)
+              for e in ERROR_RATES for m in (1, 3)]
 
-# The k values should straddle the instructor's repeat length: raising k only
-# resolves repeats SHORTER than k, so pick one k below and one above it.
-REPEAT_GRID = [dict(experiment="repeat", region=r, ref=REGIONS[r], k=k, coverage=COVERAGE,
-                    read_len=READ_LEN, error_rate=0.0, min_count=1, seed=s, canonical=True)
-               for r in REGIONS for k in (31, 55) for s in SEEDS]
+REGIONS = dict(REFS)  # "normal" and "repeat" -> instructor reference FASTAs
+
+# The repeat-rich reference has an exact 700 bp repeat, longer than the 100 bp
+# reads, so no k up to the read length can span it: raising k only resolves
+# repeats SHORTER than k. Both k values should break at the repeat; comparing
+# them shows that more k doesn't help here.
+REPEAT_GRID = [dataset_row(r, COVERAGE, 0.0, experiment="repeat", ref=REGIONS[r], k=k,
+                           min_count=1, canonical=True)
+               for r in REGIONS for k in (31, 55)]
 
 METRICS = {"n50": "N50 (bp)", "n_contigs": "Number of contigs",
            "pct_recovered": "% of reference recovered"}

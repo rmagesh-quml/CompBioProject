@@ -29,9 +29,10 @@ def test_kmer_coverage_formula():
 
 
 def test_grid_shape():
-    assert len(COVERAGE_GRID) == 12
-    assert {r["coverage"] for r in COVERAGE_GRID} == {5, 10, 20, 40}
+    # One instructor read set per coverage.
+    assert [r["coverage"] for r in COVERAGE_GRID] == [5, 10, 20, 40]
     assert all(r["error_rate"] == 0 and r["min_count"] == 1 for r in COVERAGE_GRID)
+    assert COVERAGE_GRID[2]["reads"] == "data/reads/standard_cov20_err0p0.fastq"
     assert runner.GRIDS["coverage"] is COVERAGE_GRID
 
 

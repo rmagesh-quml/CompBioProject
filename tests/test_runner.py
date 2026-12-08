@@ -112,3 +112,14 @@ def test_wrong_csv_columns_rejected(tmp_path):
     with pytest.raises(SystemExit):
         runner.run_grid([dict(region="normal")], out, runner.RefCache({}, synthetic=SYN),
                         verbose=False)
+
+
+def test_quick_grid_drops_dataset_paths():
+    grid = [dict(region="normal", reads="data/reads/x.fastq", ref="data/r.fa", k=31),
+            dict(region="normal", seed=2)]
+    assert runner.quick_grid(grid) == [dict(region="normal", k=31)]
+
+
+def test_refs_point_at_dataset():
+    assert runner.REFS["normal"] == "data/reference_standard.fasta"
+    assert runner.REFS["repeat"] == "data/reference_repeat_rich.fasta"

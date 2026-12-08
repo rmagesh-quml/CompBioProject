@@ -13,15 +13,17 @@ import os
 import sys
 from collections import defaultdict
 
+from experiments.dataset import COVERAGES, READ_LEN, dataset_row
 # Reuse A's helpers so every figure has the same fonts, colors and axes.
 from experiments.person_a import _GRID, _TEXT, _mean, _num, _pyplot, _style, read_rows
 
-K, READ_LEN, SEEDS = 31, 100, [1, 2, 3]
-COVERAGES = (5, 10, 20, 40)
+K = 31
 
-COVERAGE_GRID = [dict(experiment="coverage", region="normal", k=K, coverage=c,
-                      read_len=READ_LEN, error_rate=0.0, min_count=1, seed=s, canonical=True)
-                 for c in COVERAGES for s in SEEDS]
+# One instructor read set per coverage, error-free and unfiltered, so coverage
+# is the only thing that changes. The dataset's coverage sets are nested.
+COVERAGE_GRID = [dataset_row("normal", c, 0.0, experiment="coverage", k=K, min_count=1,
+                             canonical=True)
+                 for c in COVERAGES]
 
 _BLUE, _ORANGE = "#257de0", "#f47230"  # same palette slots as person_a.py
 
@@ -32,7 +34,10 @@ def kmer_coverage(coverage, read_len=READ_LEN, k=K) -> float:
 
 
 def coverage_table(rows) -> list:
-    """Mean n_contigs, n50 and pct_recovered per coverage, sorted by coverage."""
+    """n_contigs, n50 and pct_recovered per coverage, sorted by coverage.
+
+    Values are means if a coverage has more than one row.
+    """
     groups = defaultdict(list)
     for row in rows:
         if row.get("experiment") != "coverage":
@@ -88,7 +93,7 @@ def plot_coverage(rows, outdir):
     lines = ax.get_lines() + ax2.get_lines()
     ax.legend(lines, [ln.get_label() for ln in lines], frameon=False,
               labelcolor=_TEXT, fontsize=9, loc="center right")
-    ax.set_title("Contigs and recovery vs. coverage (mean of seeds)", color=_TEXT, fontsize=11)
+    ax.set_title(f"Contigs and recovery vs. coverage (k={table[0]['k']})", color=_TEXT, fontsize=11)
     fig.tight_layout()
     os.makedirs(outdir, exist_ok=True)
     path = os.path.join(outdir, "coverage.png")

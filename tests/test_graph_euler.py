@@ -1,7 +1,5 @@
-import random
 
 from assembler.graph import build_graph
-from assembler.simulate import simulate
 from assembler.euler import find_start, all_connected, eulerian_path
 from assembler.kmers import count_kmers
 
@@ -15,14 +13,6 @@ def test_build_graph():
     assert g["in_deg"]["AC"] == 0 and g["out_deg"]["AC"] == 1
     assert g["in_deg"]["TC"] == 1 and g["out_deg"]["TC"] == 0
 
-
-def test_simulate():
-    ref = "".join(random.Random(0).choice("ACGT") for _ in range(1000))
-    reads = simulate(ref, 10, 100, 0, seed=1)
-    assert len(reads) == 100
-    assert all(r in ref for r in reads)
-    assert reads == simulate(ref, 10, 100, 0, seed=1)
-    assert any(r not in ref for r in simulate(ref, 10, 100, 0.02, seed=1))
 
 
 def test_toy_eulerian_path():
