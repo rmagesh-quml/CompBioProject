@@ -1,13 +1,3 @@
-"""Person C experiments: the coverage grid for the runner, and its figure from the CSV.
-
-Nothing here runs the pipeline. COVERAGE_GRID is a list of dicts for the
-runner; the ``plot`` subcommand reads the runner's results.csv. Plot styling
-is shared with person_a.py so all the figures match.
-
-Usage:
-    python -m experiments.person_c plot --csv results.csv --outdir figures
-"""
-
 import argparse
 import os
 import sys
